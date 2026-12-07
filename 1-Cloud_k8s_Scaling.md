@@ -1199,7 +1199,7 @@ foreach ($vm in $vmList) {
   - AKS for container orchestration
   - Event-driven autoscaling with KEDA
   - Azure Front Door for global load balancing
-  - Azure Cache for Redis for session management
+  - [Azure Managed Redis](https://learn.microsoft.com/en-us/azure/redis/overview) for session management
   - Cosmos DB with multi-region writes
 
 - **Implementation Highlights**:
