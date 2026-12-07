@@ -7,7 +7,7 @@ Last updated: 2025-08-21
 
 -----------------------------
 
-> This community demo is for learning only and uses public documentation. It blends theory and practical examples (no cloud sign-in required). For production guidance, cost/security/compliance, and Azure-specific deployment patterns, contact Microsoft directly: [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME)
+> This community demo is for learning only. Reading requires no cloud sign-in; deployment commands require credentials and may incur costs. For production guidance, consult current documentation and [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME).
 
 <details>
 <summary><b>List of References</b> (Click to expand)</summary>
@@ -27,6 +27,8 @@ Last updated: 2025-08-21
 - [Azure subscription service limits](https://learn.microsoft.com/azure/azure-resource-manager/management/azure-subscription-service-limits)
 - [Azure Advisor overview](https://learn.microsoft.com/azure/advisor/advisor-overview)
 - [Cross-region replication in Azure](https://learn.microsoft.com/azure/reliability/cross-region-replication-azure)
+- [VM reservation discounts and capacity](https://learn.microsoft.com/en-us/azure/virtual-machines/prepay-reserved-vm-instances)
+- [ARM What-If limitations](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-what-if)
 
 </details>
 
@@ -44,7 +46,7 @@ Last updated: 2025-08-21
 - [CI/CD gates and policy guardrails](#cicd-gates-and-policy-guardrails)
 - [Quota-as-Code automation](#quota-as-code-automation)
 - [Policy config schema (region/SKU/quotas)](#policy-config-schema-regionskuquotas)
-- [IaC quickstart: Action Group + Alerts + Logic App](#iac-quickstart-action-group--alerts--logic-app)
+- [Illustrative alerting design](#illustrative-alerting-design)
 - [SKU/Region fallback playbook](#skuregion-fallback-playbook)
 - [AKS- and PaaS-specific guidance](#aks--and-paas-specific-guidance)
 - [Testing, drill, and validation](#testing-drill-and-validation)
@@ -106,9 +108,9 @@ Last updated: 2025-08-21
 <details>
 <summary><strong>How to confirm and triage</strong></summary>
 
-- Check [Service Health](https://azure.microsoft.com/en-us/get-started/azure-portal/service-health/?msockid=38ec3806873362243e122ce086486339) and [Resource Health](https://azure.status.microsoft/en-us/status) for regional advisories
+- Check [Service Health](https://learn.microsoft.com/en-us/azure/service-health/overview) and [Resource Health](https://learn.microsoft.com/en-us/azure/service-health/resource-health-overview) for relevant advisories
 - Query Activity Logs for failed deployments and error codes
-- Use What-If before large template rollouts to detect quota gaps
+- Use What-If to review template changes; separately check quota and capacity because What-If does not guarantee allocation
 - Attempt allocation in alternate zone or region to isolate scope
 - Validate SKU availability programmatically
 
@@ -129,7 +131,7 @@ Last updated: 2025-08-21
 <summary><strong>Architecture patterns</strong></summary>
 
 - Active/Active with Front Door or Traffic Manager across 2+ paired regions
-- VMSS Flexible Orchestration with multiple SKUs in priority order
+- VMSS Flexible Orchestration with mixed VM types where supported; implement and test fallback selection explicitly
 - AKS multiple node pools with alternative VM sizes and zones
 - Stateless app tier and stateful data layer with geo-replication (ZRS/GRS, AG listener, Cosmos DB multi-region)
 - Deployment rings: canary → regional → multi-region
@@ -149,7 +151,7 @@ Last updated: 2025-08-21
 
 - VMSS scale-out fails with AllocationFailure → retry with next SKU; if repeat, pick next AZ; if repeat, shift to secondary region
 - AKS pending pods due to unschedulable nodes → enable/verify Cluster Autoscaler; add alt-size node pool; temporarily taint/cordon and drain
-- QuotaExceeded detected in What-If → programmatically raise per-family quota and block merge until approved
+- Quota shortfall detected by a quota check → request an increase and block rollout until approved
 - GPU scarcity → shift batch/training to Batch with low-priority or spot VMs in alternate region; queue jobs
 
 </details>
@@ -163,10 +165,10 @@ Last updated: 2025-08-21
 Get-AzVMSize -Location eastus | Sort-Object Name | Select-Object -First 10
 ```
 
-```text
-Bicep (snippet) — VMSS Flexible with multiple SKUs
-Note: illustrative snippet; adapt to your module style
-```
+The following Bicep is **illustrative pseudocode, not a deployable template**.
+It omits required networking and SSH configuration and does not implement
+automatic SKU fallback. Validate the resource schemas and build complete,
+tested modules before deployment.
 
 ```bicep
 param location string = resourceGroup().location
@@ -286,12 +288,12 @@ az vm list-skus --location eastus --output table | Select-String D4s_v5
 - SKUNotAvailable
   - Immediate: Switch to nearest-performance SKU or adjacent family (e.g., Dv5 ↔ Ev5) from an approved allowlist
   - Next: Check region availability list; move only burst capacity when possible
-  - Follow-up: Update allowlist; revisit reservations/savings plans to align with observed availability
+  - Follow-up: Update the allowlist. VM reservations and savings plans are billing commitments, not capacity guarantees; evaluate on-demand capacity reservations separately.
 
 - QuotaExceeded
   - Immediate: Re-balance to other families/regions or temporarily cap scale-out
   - Next: Auto-raise per-VM-family vCPU quota with approval workflow; block rollout until raised
-  - Follow-up: Increase proactive thresholds; embed What-If gates in CI
+  - Follow-up: Increase proactive thresholds; add independent quota checks to CI
 
 - OverconstrainedAllocationRequest / ZonalAllocationFailed
   - Immediate: Relax constraints (allow any-of zones; remove non-critical PPG)
@@ -324,7 +326,7 @@ AzureActivity
 ## CI/CD gates and policy guardrails
 
 - Pipeline gates
-  - Deployment What-If on all infra PRs; fail when QuotaExceeded is predicted
+  - Run deployment What-If to review changes and separately check available quota; neither guarantees physical capacity
   - SKU availability probe per target region before rollout
   - Require populated fallback parameters (alt SKUs, secondary region)
 
@@ -408,10 +410,15 @@ Guidance
 - Source-control the schema; bump version when policy changes. Validate in CI before deploys.
 - Feed this into your quota reconciler and your fallback selector to keep behaviors consistent.
 
-## IaC quickstart: Action Group + Alerts + Logic App
+## Illustrative alerting design
 
-- Deploys: Action Group (common schema enabled), Activity Log Alert for capacity errors, KQL Log Alert, and a Logic App (Consumption) that receives the alert via webhook to trigger an automated fallback/runbook.
-- API versions aligned with current schemas: actionGroups@2023-01-01, activityLogAlerts@2020-10-01, scheduledQueryRules@2023-12-01, logic/workflows@2019-05-01.
+This is an **unvalidated design sketch, not a deployable quickstart**. It uses a
+placeholder HTTP endpoint and does not implement a fallback. Do not deploy it
+without replacing the endpoint, protecting the Logic App callback URL, adding
+authentication and approval controls, verifying alert field matching against
+real events, and testing the complete deployment in a non-production environment.
+`containsAny` compares field values; it should not be assumed to match error
+text nested within a properties object.
 
 ```bicep
 // params
@@ -522,7 +529,6 @@ AzureActivity
 | where TimeGenerated > ago(15m)
 | where ActivityStatusValue == "Failed"
 | where Properties has_any ("AllocationFailure","SKUNotAvailable","QuotaExceeded","Overconstrained")
-| summarize failures = count()
 '''
      timeAggregation: 'Count'
      operator: 'GreaterThan'
@@ -545,7 +551,7 @@ AzureActivity
 Notes
 
 - If you prefer, use Azure Verified Modules instead of raw resources: action group (avm/res/insights/action-group), activity log alert (avm/res/insights/activity-log-alert), scheduled query rule (avm/res/insights/scheduled-query-rule), logic app (avm/res/logic/workflow).
-- For private Logic App ingress, swap to a function receiver in the Action Group and authorize with an AAD app or MSI.
+- Select and test a supported authenticated receiver and network path for your environment; a receiver change alone does not establish private ingress.
 
 ## SKU/Region fallback playbook
 
@@ -599,7 +605,7 @@ Start → Try Primary SKU in Primary Region (any AZ)
 
 ## Cost, reservations, and risk trade-offs
 
-- Reservations for base capacity (commitment vs. flexibility)
+- VM reservations provide billing discounts, not guaranteed capacity. Evaluate on-demand capacity reservations for capacity assurance where supported.
 - Savings Plans for broader compute coverage
 - Premium SKUs vs. Standard with caching and scale-out
 - Cross-region data egress vs. availability objectives

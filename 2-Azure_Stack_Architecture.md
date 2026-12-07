@@ -7,7 +7,7 @@ Last updated: 2025-08-20
 
 -----------------------------
 
-> This community demo is for learning only and uses public documentation. It blends theory and practical examples (no cloud sign-in required). For production guidance, cost/security/compliance, and Azure-specific deployment patterns, contact Microsoft directly: [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME)
+> This community demo is for learning only. Reading requires no cloud sign-in; deployment examples require credentials, validation, and may incur costs. For production guidance, consult current documentation and [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME).
 
 <details>
 <summary><b>List of References</b> (Click to expand)</summary>
@@ -19,6 +19,9 @@ Last updated: 2025-08-20
 - [Azure Networking Documentation](https://learn.microsoft.com/en-us/azure/networking/)
 - [Azure Storage Documentation](https://learn.microsoft.com/en-us/azure/storage/)
 - [Azure Security Documentation](https://learn.microsoft.com/en-us/azure/security/)
+- [Azure Storage redundancy](https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy)
+- [Azure Blueprints retirement](https://learn.microsoft.com/en-us/azure/governance/blueprints/blueprint-retirement)
+- [Virtual Machine Scale Sets orchestration modes](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-orchestration-modes)
 
 </details>
 
@@ -45,7 +48,7 @@ Last updated: 2025-08-20
 > Azure's multi-layered architecture enables the delivery of cloud services through sophisticated integration of hardware and software components:
 
 - **Scale**: Supporting millions of concurrent workloads across 60+ regions globally
-- **Reliability**: Delivering 99.99%+ uptime through layered redundancy approaches
+- **Reliability**: Layered redundancy supports resilience; SLAs vary by service and configuration
 - **Performance**: Optimizing each layer for specific workload characteristics
 - **Efficiency**: Balancing resource utilization across hardware and software boundaries
 
@@ -111,16 +114,7 @@ Last updated: 2025-08-20
 - **Liquid Cooling**: Advanced thermal management for high-density compute
 - **Renewable Energy**: Solar, wind, and hydroelectric power integration
 - **Underwater Datacenters**: Project Natick for energy-efficient coastal deployments
-- **Zero-Water Cooling**: Adiabatic systems to minimize water consumption
-
-Example datacenter PUE (Power Usage Effectiveness) comparison:
-
-```
-Industry Average Datacenter: 1.67 PUE
-Microsoft Azure Datacenter: 1.12 PUE
-```
-
-This means Azure datacenters use approximately 33% less energy for cooling and power distribution than the industry average.
+- **Cooling**: Designs vary by facility; consult current Microsoft sustainability disclosures for measured results.
 
 </details>
 
@@ -246,7 +240,6 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
   - Standard HDD: Magnetic storage for archival and infrequent access
 
 - **Hardware Innovation**:
-  - Project Brainwave: FPGA-acceleration for storage operations
   - Project Denali: Standardized SSD interfaces for cloud workloads
   - Persistent Memory Integration: NVDIMM technologies
   - Shingled Magnetic Recording (SMR) for capacity optimization
@@ -260,7 +253,7 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
   - Fundamental unit of storage deployment
   - Contains thousands of storage nodes
   - Internally replicated three times
-  - Geo-replicated across paired regions
+  - Geo-replication depends on the selected redundancy option; it is not universal
 
 - **Storage Virtualization**:
 
@@ -288,9 +281,9 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
   ```
 
 - **Storage Replication**:
-  - Locally-redundant storage (LRS): Three copies within single facility
-  - Zone-redundant storage (ZRS): Three copies across availability zones
-  - Geo-redundant storage (GRS): Six copies across paired regions
+  - Locally-redundant storage (LRS): Three synchronous copies in the primary region
+  - Zone-redundant storage (ZRS): Synchronous copies across three or more availability zones
+  - Geo-redundant storage (GRS): LRS in the primary region with asynchronous replication to an LRS secondary region
   - Read-access geo-redundant storage (RA-GRS): GRS with read access to secondary
 
 </details>
@@ -316,7 +309,7 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
   - Measured boot and attestation
 
 - **VM Sizes and Families**:
-  - General purpose (Dv5, Ev5)
+  - General purpose (Dv5)
   - Compute optimized (Fv2)
   - Memory optimized (Mv2, Ev5)
   - Storage optimized (Lsv3)
@@ -324,7 +317,7 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
   - High-performance compute (HB, HC)
 
 - **Virtual Machine Scale Sets**:
-  - Identical VM instances with auto-scaling
+  - Uniform orchestration uses a common VM profile; Flexible orchestration supports mixed instance types
   - Rolling updates and fault domains
   - Automatic OS image updates
   - Load balancer integration
@@ -337,7 +330,7 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
 - **Azure Kubernetes Service (AKS)**:
   - Managed Kubernetes control plane
   - Integration with Azure networking
-  - Azure Active Directory integration
+  - Microsoft Entra ID integration
   - GPU and FPGA node pools
 
 - **Container Networking**:
@@ -462,7 +455,7 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
 
 - **Resource Consistency**:
   - Resource locks to prevent modification/deletion
-  - Blueprint definitions for environment standardization
+  - Deployment stacks and template specs for resource lifecycle management and versioned definitions. Azure Blueprints retires January 31, 2027; export and migrate existing definitions.
   - Tagging strategies for resource organization
   - Cost Management and resource usage tracking
 
@@ -513,7 +506,7 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
   └───────────────────────┬─────────────────────────┘
                           │
   ┌───────────────────────▼─────────────────────────┐
-  │              Storage Engine (Atom)               │
+  │              Managed Storage Layer               │
   └─────────────────────────────────────────────────┘
   ```
 
@@ -609,7 +602,7 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
 - **Messaging**: Service bus, event grid, and queue storage
 - **Cache Services**: Redis and content delivery networks
 - **Search Services**: Full-text search and cognitive search capabilities
-- **Media Services**: Video processing, encoding, and content protection
+- **Media Workloads**: Evaluate currently available partner and platform solutions; Azure Media Services retired in 2024.
 
 <details>
 <summary><strong>API Management Architecture</strong></summary>
@@ -686,7 +679,7 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
 <details>
 <summary><strong>Identity and Access Management</strong></summary>
 
-- **Azure Active Directory**:
+- **Microsoft Entra ID**:
   - Multi-tenant directory service
   - Hybrid identity with on-premises AD
   - Conditional access policies
@@ -694,6 +687,10 @@ This means Azure datacenters use approximately 33% less energy for cooling and p
   - Identity protection
 
 - **Managed Identities**:
+
+  For Azure VMs, the identity token endpoint is exposed through IMDS; other
+  Azure hosting services can use different endpoints. This diagram is
+  conceptual, not a universal token flow.
 
   ```
   ┌───────────────────────────────────────────────────┐

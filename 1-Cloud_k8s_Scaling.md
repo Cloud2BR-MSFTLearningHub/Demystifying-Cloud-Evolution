@@ -7,7 +7,7 @@ Last updated: 2025-08-20
 
 -----------------------------
 
-> This community demo is for learning only and uses public documentation. It blends theory and practical examples (no cloud sign-in required). For production guidance, cost/security/compliance, and Azure-specific deployment patterns, contact Microsoft directly: [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME)
+> This community demo is for learning only. Reading requires no cloud sign-in; deployment examples require credentials, validation, and may incur costs. For production guidance, consult current documentation and [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME).
 
 <details>
 <summary><b>List of References</b> (Click to expand)</summary>
@@ -18,6 +18,12 @@ Last updated: 2025-08-20
 - [Kubernetes Documentation](https://kubernetes.io/docs/home/)
 - [Terraform Documentation](https://learn.hashicorp.com/terraform)
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [AKS supported Kubernetes versions](https://learn.microsoft.com/en-us/azure/aks/supported-kubernetes-versions)
+- [Migrate to Microsoft Entra Workload ID](https://learn.microsoft.com/en-us/azure/aks/workload-identity-migrate-from-pod-identity)
+
+The code samples below are illustrative and have not been tested as a complete
+deployment. Validate versions, prerequisites, identities, networking, costs,
+and security before use; avoid deploying examples directly to production.
 
 </details>
 
@@ -43,10 +49,10 @@ Last updated: 2025-08-20
 
 > Cloud automation and orchestration technologies have revolutionized how organizations deploy, manage, and scale applications:
 
-- **Operational Efficiency**: Reduced manual effort by 85% through automated deployment pipelines
-- **Consistency**: Eliminated 92% of configuration drift issues through declarative infrastructure
-- **Scalability**: Enabled seamless handling of 10x traffic spikes with dynamic provisioning
-- **Reliability**: Improved MTTR (Mean Time to Recovery) by 76% with self-healing systems
+- **Operational Efficiency**: Automated pipelines can reduce repetitive manual work
+- **Consistency**: Declarative infrastructure can help detect and reduce configuration drift
+- **Scalability**: Dynamic provisioning can respond to demand within configured and available limits
+- **Reliability**: Recovery automation can reduce manual intervention when designed and tested appropriately
 
 ## Introduction to Cloud Automation and Orchestration
 
@@ -55,7 +61,7 @@ Last updated: 2025-08-20
 - **Automation**: Programmatic execution of individual tasks without human intervention
 - **Orchestration**: Coordination of multiple automated tasks to achieve higher-level workflows
 - **Evolution**: From script-based automation to declarative, policy-driven systems
-- **Business Impact**: 65% reduction in operational costs and 71% faster time-to-market
+- **Business Impact**: Outcomes depend on the workload, implementation, and operating model
 
 <details>
 <summary><strong>Key Differences Between Automation and Orchestration</strong></summary>
@@ -113,7 +119,7 @@ Last updated: 2025-08-20
 
 - **Managed Control Plane**: Microsoft manages Kubernetes masters
 - **Virtual Node**: Serverless Kubernetes with Azure Container Instances
-- **Integration with Azure Active Directory**: Enterprise-grade identity
+- **Integration with Microsoft Entra ID**: Enterprise identity integration
 - **Virtual Network Integration**: Secure communication
 - **Autoscaling**: Both cluster and pod-level scaling
 - **Azure Monitor Integration**: Comprehensive monitoring
@@ -163,7 +169,6 @@ Last updated: 2025-08-20
     name: 'example-aks'
     location: 'eastus'
     properties: {
-      kubernetesVersion: '1.23.8'
       dnsPrefix: 'exampleaks'
       agentPoolProfiles: [
         {
@@ -414,7 +419,7 @@ Policy-driven operations enable organizations to enforce compliance, security, a
 
 - **Open Policy Agent (OPA)**: Policy engine for Kubernetes
 - **Gatekeeper**: Kubernetes-native policy controller
-- **Pod Security Policies/Standards**: Control pod security context
+- **Pod Security Standards**: Control pod security context using supported admission controls; PodSecurityPolicy was removed in Kubernetes 1.25.
 - **Network Policies**: Kubernetes-native firewall
 - **Azure Policy for AKS**: Built-in and custom policies for AKS
 
@@ -473,7 +478,7 @@ spec:
 Example Flux configuration:
 
 ```yaml
-apiVersion: source.toolkit.fluxcd.io/v1beta1
+apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
   name: flux-system
@@ -486,7 +491,7 @@ spec:
     name: flux-system
   url: ssh://git@github.com/example/infrastructure
 ---
-apiVersion: kustomize.toolkit.fluxcd.io/v1beta1
+apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: infrastructure
@@ -498,7 +503,6 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  validation: client
 ```
 
 </details>
@@ -549,13 +553,13 @@ spec:
 - **Alerts**: Multi-channel notifications
 - **Workbooks**: Interactive reports
 
-Example KQL query for container resource usage:
+Example KQL query for container log entries (requires ContainerLogV2 ingestion):
 
 ```kusto
-ContainerLog
+ContainerLogV2
 | where TimeGenerated > ago(1h)
-| where LogEntry contains "Error"
-| project TimeGenerated, LogEntry, ContainerID, PodName, ClusterName
+| where tostring(LogMessage) contains "Error"
+| project TimeGenerated, LogMessage, ContainerId, PodName, PodNamespace
 | order by TimeGenerated desc
 ```
 
@@ -716,6 +720,13 @@ resource "azurerm_kubernetes_cluster" "example" {
 <details>
 <summary><strong>Azure Functions for Kubernetes Operations</strong></summary>
 
+This is a conceptual in-cluster example, not a standard hosted Azure Functions
+deployment: `InClusterConfig()` requires a Kubernetes-hosted process and an
+appropriately scoped service account. Add authentication, authorization,
+replica bounds, and concurrency controls before adapting it. This historical
+code uses the .NET in-process model, whose support ended November 10, 2026;
+see [migration to the isolated worker model](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model).
+
 ```csharp
 using System;
 using System.Threading.Tasks;
@@ -820,59 +831,10 @@ spec:
 <details>
 <summary><strong>Azure Key Vault Integration</strong></summary>
 
-```yaml
-apiVersion: secrets-store.csi.x-k8s.io/v1
-kind: SecretProviderClass
-metadata:
-  name: azure-kvname
-spec:
-  provider: azure
-  parameters:
-    usePodIdentity: "true"
-    keyvaultName: "keyvault-name"
-    objects: |
-      array:
-        - |
-          objectName: secret1
-          objectType: secret
-          objectVersion: ""
-        - |
-          objectName: key1
-          objectType: key
-          objectVersion: ""
-        - |
-          objectName: cert1
-          objectType: cert
-          objectVersion: ""
-    tenantId: "tenant-id"
-```
-
-Pod using the secrets:
-
-```yaml
-kind: Pod
-apiVersion: v1
-metadata:
-  name: busybox-secrets-store-inline
-spec:
-  containers:
-  - name: busybox
-    image: k8s.gcr.io/e2e-test-images/busybox:1.29
-    command:
-      - "/bin/sleep"
-      - "10000"
-    volumeMounts:
-    - name: secrets-store01-inline
-      mountPath: "/mnt/secrets-store"
-      readOnly: true
-  volumes:
-    - name: secrets-store01-inline
-      csi:
-        driver: secrets-store.csi.k8s.io
-        readOnly: true
-        volumeAttributes:
-          secretProviderClass: "azure-kvname"
-```
+Use the [AKS Key Vault CSI driver guidance](https://learn.microsoft.com/en-us/azure/aks/csi-secrets-store-driver)
+and a supported identity configuration. For workload identity, configure the
+OIDC issuer, service account, federated credential, and least-privilege Key
+Vault access as described in Microsoft's current documentation.
 
 </details>
 
@@ -931,19 +893,21 @@ jobs:
       run: docker build -t myapp:${{ github.sha }} .
       
     - name: Run Trivy vulnerability scanner
-      uses: aquasecurity/trivy-action@master
+      uses: aquasecurity/trivy-action@0.36.0
       with:
         image-ref: 'myapp:${{ github.sha }}'
         format: 'sarif'
         output: 'trivy-results.sarif'
         severity: 'CRITICAL,HIGH'
+        exit-code: '1'
         
     - name: Upload Trivy scan results to GitHub Security tab
-      uses: github/codeql-action/upload-sarif@v2
+      if: always()
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: 'trivy-results.sarif'
         
-    - name: Push if no critical vulnerabilities
+    - name: Push if no high or critical vulnerabilities
       if: success()
       run: |
         docker tag myapp:${{ github.sha }} myregistry.azurecr.io/myapp:${{ github.sha }}
@@ -1078,48 +1042,9 @@ foreach ($vm in $vms) {
 <details>
 <summary><strong>Azure Site Recovery Automation</strong></summary>
 
-```powershell
-# Create recovery services vault
-$vault = New-AzRecoveryServicesVault -Name "MyVault" -ResourceGroupName "MyRG" -Location "EastUS"
-
-# Set vault context
-Set-AzRecoveryServicesVaultContext -Vault $vault
-
-# Enable replication for Azure VMs
-$sourceRG = "SourceRG"
-$targetRG = "TargetRG"
-$targetVnet = Get-AzVirtualNetwork -Name "TargetVnet" -ResourceGroupName $targetRG
-$targetSubnet = $targetVnet.Subnets[0]
-
-$vmList = Get-AzVM -ResourceGroupName $sourceRG
-
-foreach ($vm in $vmList) {
-    # Create cache storage account
-    $sa = New-AzStorageAccount -Name ("cachedisk" + $vm.Name.ToLower()) -ResourceGroupName $sourceRG `
-        -Location "EastUS" -SkuName Standard_LRS -Kind Storage
-        
-    # Create replication fabric
-    $fabric = Get-AzRecoveryServicesAsrFabric -Name "AzureToAzure"
-    
-    # Create protection container
-    $protectionContainer = Get-AzRecoveryServicesAsrProtectionContainer -FabricName $fabric.Name
-    
-    # Create replication policy
-    $policy = Get-AzRecoveryServicesAsrPolicy -Name "MyPolicy"
-    
-    # Enable replication
-    $enableJob = New-AzRecoveryServicesAsrReplicationProtectedItem `
-        -VMId $vm.Id `
-        -Name $vm.Name `
-        -ProtectionContainerMapping $protectionContainer.Name `
-        -RecoveryAzureStorageAccountId $sa.Id `
-        -RecoveryResourceGroupId $targetRG.Id `
-        -RecoveryAzureNetworkId $targetVnet.Id `
-        -RecoverySubnetName $targetSubnet.Name `
-        -ReplicationGroupName "Group1" `
-        -RecoveryVmName $vm.Name
-}
-```
+Use the current [Azure VM disaster recovery guidance](https://learn.microsoft.com/en-us/azure/site-recovery/azure-to-azure-tutorial-enable-replication)
+to configure replication, permissions, networking, and recovery targets. Test
+failover and recovery rather than assuming that vault creation enables protection.
 
 </details>
 
@@ -1127,6 +1052,10 @@ foreach ($vm in $vmList) {
 <summary><strong>Kubernetes Cluster DR Strategy</strong></summary>
 
 - **Velero Backup Setup**:
+
+  This historical example excludes Secrets and ConfigMaps, so it is not a
+  complete application recovery plan. Select and protect all required resources
+  and persistent volumes, use supported Velero/plugin versions, and test restore.
 
   ```bash
   # Install Velero
@@ -1184,7 +1113,7 @@ foreach ($vm in $vmList) {
 
 ## Practical Implementation Examples
 
-> Real-world examples of automation and orchestration implementations:
+> Illustrative examples of automation and orchestration patterns; results are not measured customer outcomes:
 
 - **E-commerce Platform**: Autoscaling to handle 10x traffic during sales events
 - **Financial Services**: Automated compliance checks and audit trail generation
@@ -1210,10 +1139,7 @@ foreach ($vm in $vmList) {
   - Blue-green deployments for zero-downtime updates
 
 - **Results**:
-  - Handled 300% increase in traffic with 99.99% availability
-  - Reduced deployment time from hours to minutes
-  - 45% reduction in infrastructure costs during non-peak periods
-  - 65% improvement in average page load time
+  - Potential outcomes include improved scalability and shorter deployments; measure performance, availability, and cost for the actual workload.
 
 </details>
 
@@ -1235,11 +1161,7 @@ foreach ($vm in $vmList) {
   - Chaos engineering tests before production
 
 - **Results**:
-  - 99.995% deployment success rate
-  - 100% compliance with regulatory requirements
-  - 80% reduction in security findings
-  - 90% reduction in manual approval steps
-  - 75% faster time-to-market for new features
+  - Potential outcomes include more consistent checks and audit evidence; automation alone does not establish regulatory compliance.
 
 </details>
 

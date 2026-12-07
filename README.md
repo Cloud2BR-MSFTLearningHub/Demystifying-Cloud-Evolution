@@ -11,7 +11,7 @@ Last updated: 2025-08-20
 -----------------------------
 
 > [!IMPORTANT]
-> This community demo is for learning only and uses public documentation. It blends history, theory, and local-first labs (no cloud sign-in required). For production guidance, cost/security/compliance, and Azure-specific deployment patterns, contact Microsoft directly: [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME)
+> This community demo is for learning only. Reading requires no cloud sign-in; Azure commands require credentials and may incur costs. Validate examples against current documentation before deployment, and contact [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME) for production guidance.
 
 
 > `How we move from basic coding all the way to AI agents?`
@@ -88,7 +88,7 @@ flowchart LR
 > `Why There’s Not Enough Quota/Capacity for Some Cloud Services in Some Regions?`
 
 > 1. **Physical Hardware Limits**:
->     - Each cloud region is made up of physical data centers (“Availability Zones”) with finite amounts of servers, storage, and network hardware.
+>     - Each cloud region uses physical datacenters with finite resources. Supported Azure availability zones are separate groups of one or more datacenters within a region; not every region or service supports zones.
 >     - Newer hardware (like GPUs or specialized AI accelerators) or high-demand VM types may be deployed in limited quantities, especially in smaller or newer regions.
 > 2. **High Regional Demand**:
 >     - Popular regions (e.g., “East US”, “West Europe”) can experience surges in demand, especially for trendy services (e.g., AI, GPUs, large VM sizes).
@@ -269,7 +269,7 @@ From [University of Cambridge - Building the Turing Machine](https://www.cl.cam.
 - **Technical Architecture**:
   - **Computing Elements**: 2,600 telephone relays (600 for computing, 2,000 for memory)
   - **Clock Speed**: 5-10 Hz (cycles per second)
-  - **Binary System**: First computer to use binary representation internally
+  - **Binary System**: Used binary representation internally
   - **Word Length**: 22 bits per word:
     - 1 bit for sign
     - 7 bits for exponent (with 3 as bias)
@@ -295,9 +295,9 @@ From [University of Cambridge - Building the Turing Machine](https://www.cl.cam.
   - In 1998, the Z3 was proven to be theoretically Turing-complete (could compute any algorithm) if equipped with infinite storage, despite lacking conditional branches
 - **Technical Significance**: 
   - First working programmable computer
-  - First binary electronic computer
+  - An electromechanical, relay-based computer, not an electronic computer
   - First machine to use floating-point arithmetic
-  - First to separate control from computation
+  - Used separate control and arithmetic components
   - Pioneered concepts that appeared independently years later in ENIAC and von Neumann architecture
 
 <img width="800" height="539" alt="image" src="https://github.com/user-attachments/assets/15f0ed7b-cd57-445b-b0b7-d1a3d576f309" />
@@ -817,23 +817,23 @@ From [Telecommunications Networks](https://www.pinterest.com/pin/gprs-network-sc
 - Azure Resource Manager (ARM) evolution:
   - ARM introduced resource groups, resource providers (RP), and idempotent, declarative deployments (JSON; now Bicep).
   - API versioning per RP; async operations with operation status; what-if previews; deployment at RG/subscription/tenant scopes.
-  - Governance: locks, tags, policy assignments, blueprints/initiatives for standardized environments.
+  - Governance: locks, tags, policy assignments, initiatives, deployment stacks, and template specs. [Azure Blueprints retires January 31, 2027](https://learn.microsoft.com/en-us/azure/governance/blueprints/blueprint-retirement).
 - Identity, keys, and compliance
   - Azure AD (Entra ID) for identity/RBAC; Managed Identity for workloads; Key Vault for secrets/keys/certs with RBAC/ACLs.
   - Azure Policy for guardrails (deny/append/deployIfNotExists); Activity Log for control-plane auditing.
 - Networking stack:
   - VNets, subnets, private IPs, public IPs (SKUs), NSGs (stateful firewall), UDRs, Application Security Groups.
-  - Load Balancers (Basic/Standard), Application Gateway (L7), Azure Firewall, Front Door, Private Link/Endpoints, VNet Peering, ExpressRoute.
+  - Standard Load Balancer, Application Gateway (L7), Azure Firewall, Front Door, Private Link/Endpoints, VNet Peering, ExpressRoute. Basic Load Balancer retired in 2025.
   - DNS: private/public zones; Service Endpoints (optimized service access) and Private Link (private data-plane).
 - Compute and storage:
-  - VMs with availability sets and zones; VM Scale Sets (VMSS) for homogeneous pools; extensions (Custom Script, agents).
+  - VMs with availability sets and zones; VM Scale Sets support Uniform and Flexible orchestration; extensions (Custom Script, agents).
   - Managed Disks (Standard/Premium; LRS/ZRS) and Storage accounts with replication options (LRS/ZRS/GRS/GZRS/RAGRS).
   - Images: Shared Image Gallery; disk snapshots; proximity placement groups for latency-sensitive workloads.
 - Observability and operations:
   - Azure Monitor (metrics, logs), Log Analytics workspaces, Diagnostic settings; Service Health and activity diagnostics.
   - Update/maintenance: rolling upgrades using Update Domains; Maintenance control for host updates on select SKUs.
 - Orchestration tie-ins (AKS and platform services):
-  - AKS: managed control plane, node pools on VMSS, cluster autoscaler; networking via Azure CNI or kubenet; Azure Load Balancer/AGIC integration.
+  - AKS: managed control plane, node pools on VMSS, cluster autoscaler, Azure CNI, and Azure Load Balancer/AGIC integration. AKS kubenet retires March 31, 2028.
   - Identity integration (managed identity, ACR pull), Azure Policy for Kubernetes, Private Clusters, availability zones awareness.
   - PaaS services (App Service, Functions, Cosmos DB, Service Bus) built on the same intent→validate→place control-plane principles.
 - Security and cost controls:
@@ -1106,7 +1106,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
   - Geo shifting: weighted queues or schedulers prefer cleaner regions; fallbacks when capacity or data-residency blocks moves.
   - Admission control: policy engines gate non-urgent starts when carbon score is high.
 - Platform integration:
-  - Kubernetes: custom scheduler plugins, HPA (Horizontal Pod Autoscaler) with external carbon metrics, KEDA (Kubernetes-based Event-Driven Autoscaling) pause/resume.
+  - Kubernetes: custom scheduler plugins or workload-aware controllers can use external carbon signals; raw carbon intensity is not an appropriate HPA demand metric.
   - Queues: priority tiers (critical/standard/background) with carbon-aware dispatchers.
   - CI/CD: carbon windows for non-urgent build/test; artifact promotion decoupled from deploy.
 - Data sources and governance:
@@ -1177,17 +1177,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
 
 - Quota change request:
   - Portal: Subscription > Usage + quotas > Microsoft.Compute (or service) > Region > Request increase.
-  - Support ticket (CLI)
-
-    ```powershell
-    az extension add --name support
-    az support ticket create `
-      --problem-classification "Service and subscription limits (quotas)" `
-      --service-id "Microsoft.Compute" `
-      --title "Increase Dv5 vCPU quota in East US" `
-      --severity minimal `
-      --description "Need +500 vCPU for AKS scale event in 3 weeks"
-    ```
+  - For support requests, use the portal or the documented Support API with the actual service and problem-classification IDs, contact details, and required permissions.
 
 - Alerting pattern: Schedule a task (Windows Task Scheduler/Azure Automation) that pages if usage/limit > 80%.
 
@@ -1203,7 +1193,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
 - Routing and failover:
   - Azure Front Door (global L7) or Traffic Manager (DNS) for active/active or active/passive; health probes drive failover.
   - DNS (Domain Name System) TTL tuning for faster cutover.
-- Region‑parameterized Bicep:
+- Region‑parameterized Bicep (illustrative fragment only; required VMSS properties are omitted):
 
   ```bicep
   // Deploy a VM Scale Set; pass -p region=eastus|westus2 on deploy
@@ -1280,7 +1270,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
 ### Work with Azure Support
 
 - Engage Microsoft early: For large GPU (AI/ML) clusters or bursts, loop in your account team; consider capacity reservations.
-- Capacity reservations (pin capacity):
+- On-demand capacity reservations can reserve eligible VM capacity separately from reservation billing discounts; check SKU, region, zone, quota, and cost before creating one:
 
   ```powershell
   az capacity reservation group create -g MyRg -n capGroup -l eastus
@@ -1289,16 +1279,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
   ```
 
 - Monitor advisories: Azure Service Health alerts for regional constraints/maintenance.
-- Open a support ticket (CLI):
-
-  ```powershell
-  az support ticket create `
-    --problem-classification "Service and subscription limits (quotas)" `
-    --service-id "Microsoft.Compute" `
-    --title "GPU quota & capacity planning - East US & West Europe" `
-    --severity moderate `
-    --description "Requesting NDv5 vGPU quota + capacity reservation for Q4 training."
-  ```
+- Open a support request with the relevant service and problem classification, workload requirements, and allocation-error evidence.
 
 ### Adopt Carbon- and Cost-Aware Scheduling
 
@@ -1314,7 +1295,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
       - Renewable energy percentage (higher is better)
       - Cost efficiency (lower $/compute unit)
       - Latency requirements (proximity to users)
-    - **Example regional selection matrix**:
+    - **Illustrative regional selection matrix** (fictional inputs, not measured regional data; latency depends on the client):
 
       ```
       | Region      | Avg. Carbon | Renewable % | Cost Index | Latency | Score |
@@ -1329,7 +1310,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
       - Monitors forecast carbon intensity for the next 24-72 hours
       - Schedules deferrable workloads during low-carbon windows
       - Balances carbon savings against deadline requirements
-    - **Sample scheduling logic**:
+    - **Illustrative scheduling pseudocode** (requires an implementation of `schedule_at`, a valid forecast, a fallback when no eligible window exists, and deadline validation):
 
       ```python
       def schedule_job(job, carbon_forecasts, deadline):
@@ -1351,14 +1332,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
 - **Carbon and Cost Signal Integration**:
   - **Data Sources for Carbon-Aware Decisions**:
     - **Grid Carbon Intensity APIs**: Integrate with services like WattTime, ElectricityMaps, or regional grid operators that provide real-time and forecasted carbon intensity data (measured in gCO₂/kWh)
-    - **Example API integration**:
-
-      ```powershell
-      # Fetch real-time carbon intensity for westeurope region
-      $carbonData = Invoke-RestMethod -Uri "https://api.carbonintensity.org.uk/regional/westeurope" -Method Get
-      $currentIntensity = $carbonData.data[0].intensity.forecast
-      Write-Output "Current carbon intensity: $currentIntensity gCO₂/kWh"
-      ```
+    - Verify the chosen provider's geographic coverage, API contract, licensing, and mapping between grid regions and Azure regions; a grid intensity value is not a direct measurement of an Azure workload's emissions.
     
   - **Multi-Factor Decision Framework**:
     - Combine carbon data with cost and performance metrics to create a weighted decision matrix
@@ -1393,7 +1367,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
   ```
 
   - **Carbon-Aware Node Management**:
-    - **Label nodes with carbon intensity**: Use Kubernetes labels (`carbon-intensity=low/medium/high`) to track which regions or availability zones have cleaner energy at any given time.
+    - **Label nodes with carbon intensity**: Use Kubernetes labels (`carbon-intensity=low/medium/high`) only with a maintained signal and an appropriate mapping. AKS clusters and their node pools are regional; cross-region placement requires separate clusters and an external coordinator.
     - **Apply taints to "green" pools**: Mark node pools in low-carbon regions with taints (e.g., `carbon-preference=green:NoSchedule`) so only workloads that explicitly tolerate them will run there. This reserves the cleanest infrastructure for carbon-sensitive workloads.
     - **Example node labeling**:
 
@@ -1408,7 +1382,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
     - **Deploy with tolerations**:
 
       ```yaml
-      # Deployment that tolerates and prefers green nodes
+      # Pod toleration permits placement on tainted nodes; it does not express a preference
       apiVersion: apps/v1
       kind: Deployment
       metadata:
@@ -1424,66 +1398,13 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
       ```
 
   - **Carbon-Aware Auto-Scaling**:
-    - **HPA with external carbon metrics**: Configure Horizontal Pod Autoscaler to ingest carbon intensity data from external sources (like WattTime API or ElectricityMaps) through the Kubernetes custom metrics API.
-    - **Scale down during high-carbon periods**: Automatically reduce replicas when carbon intensity is high, then scale back up during cleaner energy periods.
-    - **Example HPA configuration**:
-
-      ```yaml
-      apiVersion: autoscaling/v2
-      kind: HorizontalPodAutoscaler
-      metadata:
-        name: carbon-aware-hpa
-      spec:
-        scaleTargetRef:
-          apiVersion: apps/v1
-          kind: Deployment
-          name: batch-processor
-        minReplicas: 1
-        maxReplicas: 10
-        metrics:
-        - type: External
-          external:
-            metric:
-              name: grid.carbon.intensity
-              selector:
-                matchLabels:
-                  region: westeurope
-            target:
-              type: Value
-              value: 150  # Scale down when gCO₂/kWh exceeds this threshold
-        behavior:
-          scaleDown:
-            stabilizationWindowSeconds: 300
-      ```
+    - A standard HPA scales in proportion to the current metric divided by its target. Feeding raw carbon intensity to it would normally increase replicas when intensity rises, the opposite of the desired behavior. Use a separately designed and tested workload-aware controller or scheduler, with availability and deadline safeguards.
 
 - Batch/ETL (Extract–Transform–Load) patterns:
   - **Time-Shifted Workload Scheduling**:
     - Schedule resource-intensive jobs to run during periods of low carbon intensity, typically when renewable energy is abundant
     - Use cron expressions with wider windows plus carbon-aware logic to determine exact execution time
-    - Example using Azure Logic App with carbon intensity trigger:
-
-      ```json
-      {
-        "triggers": {
-          "When_carbon_intensity_is_below_threshold": {
-            "type": "Http",
-            "inputs": {
-              "method": "GET",
-              "uri": "https://api.carbonintensity.org.uk/regional/westeurope"
-            },
-            "recurrence": {
-              "frequency": "Hour",
-              "interval": 1
-            },
-            "conditions": [
-              {
-                "expression": "@less(body('Parse_Response').intensity, 150)"
-              }
-            ]
-          }
-        }
-      }
-      ```
+    - A scheduled workflow can fetch and validate a supported carbon signal before deciding whether to start a job. Handle missing data and enforce a deadline rather than treating an HTTP action as a recurring trigger.
 
   - **Resilient Carbon-Aware Processing**:
     - Implement bounded retries with Dead Letter Queues (DLQs) for safety during unexpected high-carbon periods
@@ -1491,7 +1412,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
 - **Carbon and Cost Governance**:
   - **Emission Budgeting**:
     - Define carbon budgets alongside cost budgets for each service, team, or application
-    - Track emissions through the Azure Emissions Impact Dashboard, which provides Scope 1, 2, and 3 carbon footprint data
+    - Use [Carbon optimization in Azure](https://learn.microsoft.com/en-us/azure/carbon-optimization/overview) for available emissions estimates. The Power BI Emissions Impact Dashboard for Azure retires March 31, 2027; export historical data before retirement.
     - Example policy for monthly carbon targets:
 
       ```
@@ -1504,17 +1425,7 @@ From [K8s cluster components](https://kubernetes.io/docs/concepts/architecture/)
     
   - **Monitoring and Alerting**:
     - Set up alerts when carbon or cost thresholds approach their limits (typically at 75% and 90%)
-    - Create dashboards combining both financial and environmental metrics:
-
-      ```powershell
-      # PowerShell to configure an Azure Monitor alert for carbon
-      New-AzMetricAlertRuleV2 -Name "CarbonBudgetAlert" `
-        -ResourceGroupName "MyResourceGroup" `
-        -TargetResourceId "/subscriptions/{id}/..." `
-        -Condition $condition `
-        -ActionGroup $actionGroupId `
-        -Severity 2
-      ```
+    - Create dashboards combining financial and environmental metrics. Alerting requires a supported, available signal and an explicitly configured rule; Carbon optimization emissions data is updated monthly, not in real time.
     
   - **Disaster Recovery Considerations**:
     - Document Recovery Time Objectives (RTO) and Recovery Point Objectives (RPO) when implementing region-shifting strategies

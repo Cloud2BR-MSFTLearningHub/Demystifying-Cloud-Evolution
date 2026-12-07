@@ -9,7 +9,7 @@ Last updated: 2025-07-30
 
 -----------------------------
 
-> This community demo is for learning only and uses public documentation. It blends history, theory, and local-first labs (no cloud sign-in required). For production guidance, cost/security/compliance, and Azure-specific deployment patterns, contact Microsoft directly: [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME)
+> This community demo is for learning only. Reading requires no cloud sign-in; Azure commands require an authenticated subscription and may incur costs. For production guidance, consult current documentation and [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME).
 
 <details>
 <summary><b>List of References</b> (Click to expand)</summary>
@@ -19,6 +19,8 @@ Last updated: 2025-07-30
 - [Azure Architecture Center - Sustainability](https://learn.microsoft.com/en-us/azure/architecture/framework/sustainability/sustainability-get-started)
 - [Microsoft's Carbon Negative by 2030 Goal](https://blogs.microsoft.com/blog/2020/01/16/microsoft-will-be-carbon-negative-by-2030/)
 - [Cloud Adoption Framework - Sustainability](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/strategy/business-outcomes/sustainability)
+- [Carbon optimization in Azure](https://learn.microsoft.com/en-us/azure/carbon-optimization/overview)
+- [Azure VM sizes](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/overview)
 
 </details>
 
@@ -45,8 +47,8 @@ Last updated: 2025-07-30
 
 > Microsoft Azure's hardware infrastructure has evolved significantly to optimize energy efficiency:
 
-- **Project Olympus**: Open Compute Project (OCP) server design that improved energy efficiency by 40%
-- **Azure Generation 5 Hardware**: Implements direct liquid cooling in select regions
+- **Project Olympus**: Open Compute Project (OCP) server design
+- **Azure Hardware**: Cooling and hardware choices vary by datacenter and workload
 - **Azure Modular Datacenters (MDCs)**: Optimized for high-density compute with advanced cooling
 - **Azure Dedicated Hardware**: Custom processors with power-optimized instruction sets
 
@@ -151,7 +153,7 @@ Last updated: 2025-07-30
 > Azure's memory and storage selections balance performance and energy consumption:
 
 - **Memory Configurations**: Precisely matched to processor capabilities and workload profiles
-- **Premium SSD v2**: 80% more IOPS per watt than previous generation
+- **Premium SSD v2**: Configure provisioned performance to match workload requirements
 - **Ultra Disk Storage**: Dynamically adjustable performance tiers to match workload needs
 - **Ephemeral OS Disks**: Reduces storage network traffic for stateless workloads
 - **Azure NetApp Files**: Enterprise-grade storage with optimized power profiles
@@ -160,19 +162,16 @@ Last updated: 2025-07-30
 
 > Azure's networking fabric is designed for energy-efficient operation:
 
-- **Azure Accelerated Networking**: SR-IOV reduces CPU overhead for network processing by 15-20%
-- **Azure ExpressRoute Direct**: Optimized for high-throughput, lower-latency connections with improved watts/Gbps
-- **Azure Virtual WAN**: Consolidated networking services reduce device count and power consumption
-- **Azure DDoS Protection**: Hardware-accelerated mitigation reduces power during attacks
+- **Azure Accelerated Networking**: SR-IOV can reduce network processing overhead for supported VMs
+- **Azure ExpressRoute Direct**: Provides dedicated connectivity at supported bandwidths
+- **Azure Virtual WAN**: Provides managed networking and routing capabilities
+- **Azure DDoS Protection**: Helps protect supported public endpoints against DDoS attacks
 
 ## Regional Sustainability Profiles - Azure Datacenters
 
-> Different Azure regions have unique sustainability characteristics:
-
-- **North Europe**: 100% renewable energy purchasing with carbon-negative operations
-- **West US 2**: Advanced adiabatic cooling using minimal water
-- **Southeast Asia**: Tropical optimization with specialized cooling approaches
-- **Brazil South**: Hydroelectric power integration with seasonal adjustments
+> Regional emissions and energy characteristics vary over time. Use current
+> provider disclosures and [Carbon optimization](https://learn.microsoft.com/en-us/azure/carbon-optimization/overview)
+> rather than assuming a particular region or workload is carbon negative.
 
 ## Cooling Technologies - Azure Datacenters
 
@@ -188,7 +187,7 @@ Last updated: 2025-07-30
 
 > Azure's power systems are designed for maximum efficiency:
 
-- **Uninterruptible Power Supply (UPS)**: Advanced lithium-ion systems with 30% higher efficiency
+- **Uninterruptible Power Supply (UPS)**: Backup systems help maintain power continuity
 - **Power Distribution Units (PDUs)**: Dynamic load balancing across racks
 - **Direct Current (DC) Power**: Testing DC distribution to eliminate AC conversion losses
 - **Renewable Integration**: On-site solar generation with battery storage in select regions
@@ -198,7 +197,7 @@ Last updated: 2025-07-30
 > Choose the right VM family and size based on workload characteristics:
 
 - **Right-sizing VMs**: Match VM size to actual workload needs; consider B-series for burstable workloads
-- **Newer Generations**: Dv5/Ev5 series VMs are 15% more energy-efficient than previous generations
+- **Newer Generations**: Compare performance and resource use for your workload rather than assuming a fixed efficiency improvement
 - **Spot VMs**: Utilize capacity that would otherwise be idle, improving overall datacenter efficiency
 - **Specialized Hardware**: HBv3-series for HPC workloads optimizes energy per calculation
 
@@ -248,22 +247,22 @@ Last updated: 2025-07-30
 - **Azure Monitor Workbooks**: Create custom dashboards for energy efficiency metrics
 - **Log Analytics**: Query and alert on suboptimal resource configurations
 - **Power BI Integration**: Visualize energy consumption trends over time
-- **Azure Sustainability Calculator**: Track emissions and efficiency improvements
+- **Carbon optimization in Azure**: Review available emissions estimates and reduction recommendations. The Power BI Emissions Impact Dashboard for Azure retires March 31, 2027.
 
 ## Command References - Best Practices
 
 ```powershell
-# List all VM sizes in a region sorted by vCPU-to-memory ratio (for optimal selection)
-az vm list-sizes --location westeurope --query "sort_by([].{Name:name, vCPUs:numberOfCores, MemoryGB:memoryInMB, vCPU_Memory_Ratio:to_number(divide(numberOfCores, divide(memoryInMB, 1024)))}, &vCPU_Memory_Ratio)" -o table
+# List VM sizes and compare their CPU and memory characteristics
+az vm list-sizes --location westeurope --query "[].{Name:name, vCPUs:numberOfCores, MemoryMB:memoryInMB}" -o table
 
 # Create a VM with auto-shutdown to save energy during off-hours
 az vm create -g ResourceGroup -n EfficientVM --image UbuntuLTS --size Standard_D4s_v5 --location westeurope
 az vm auto-shutdown -g ResourceGroup -n EfficientVM --time 1900
 
-# Enable Premium SSD v2 for better performance/watt
+# Create a Premium SSD v2 disk where supported; check zone and deployment requirements
 az disk create -g ResourceGroup -n EfficientDisk --size-gb 128 --sku PremiumV2_LRS
 
-# Schedule AKS scaling for lower activity periods
+# Enable demand-based AKS cluster autoscaling; this is not a schedule
 az aks update -g ResourceGroup -n EfficientAKS --enable-cluster-autoscaler --min-count 1 --max-count 10
 ```
 
